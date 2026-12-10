@@ -5,6 +5,12 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, 
 const rnd = n => Math.floor(Math.random() * n);
 const SYS = 'Eres un experto en add-ons de Minecraft Bedrock (manifest, items, bloques, entidades, recetas, scripts, .geo.json). Responde en español, breve. Cuando entregues un archivo, usa un bloque de código cuya PRIMERA línea sea "// ruta: BP/items/ejemplo.json" (BP = behavior pack, RP = resource pack).';
 let P = JSON.parse(LS.af_p || '[]'), cur = null;
+const DEF = 'gemini-3.5-flash-lite', BASE = [DEF, 'gemini-3.5-flash'];
+if (!LS.af_m || /2\.5/.test(LS.af_m)) LS.af_m = DEF;               // migra modelos eliminados
+if (LS.af_mm && /2\.5/.test(LS.af_mm)) LS.removeItem('af_mm');
+const models = () => { let l; try { l = JSON.parse(LS.af_l || 'null'); } catch (e) { } return (l && l.length ? l : BASE).filter(m => !/2\.5/.test(m)); };
+const model = () => LS.af_mm || LS.af_m;
+const ICO = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const save = () => LS.af_p = JSON.stringify(P);
 const proj = () => P.find(p => p.id === cur);
 
@@ -15,10 +21,10 @@ function ensure(name) {
   return p;
 }
 function drawProj() {
-  $('#projects').innerHTML = P.map(p => `<li class="${p.id === cur ? 'on' : ''}" data-id="${p.id}"><span>${esc(p.name)}</span><button data-del="${p.id}" aria-label="Borrar">✕</button></li>`).join('') || '<li><span style="color:var(--mu)">Sin proyectos aún</span></li>';
+  $('#projects').innerHTML = P.map(p => `<li class="${p.id === cur ? 'on' : ''}" data-id="${p.id}"><span>${esc(p.name)}</span><button data-del="${p.id}" aria-label="Borrar">${ICO('x')}</button></li>`).join('') || '<li><span style="color:var(--mu)">Sin proyectos aún</span></li>';
 }
 $('#projects').onclick = e => {
-  const d = e.target.dataset.del;
+  const d = (e.target.closest('[data-del]') || { dataset: {} }).dataset.del;
   if (d) { if (confirm('¿Borrar este proyecto?')) { P = P.filter(p => p.id !== d); if (cur === d) cur = null; save(); drawProj(); show(); } return; }
   const li = e.target.closest('li[data-id]');
   if (li) { cur = li.dataset.id; drawProj(); show(); document.body.classList.remove('open'); }
@@ -41,7 +47,7 @@ function el(m) {
 }
 function show() {
   const c = $('#chat'), p = proj(); c.innerHTML = '';
-  if (!p || !p.chat.length) c.innerHTML = '<div class="msg b"><p>👋 Soy AddonForge. Toca <b>+</b> para crear un add-on, validar JSON, dibujar una textura 16x16 o generar un modelo.</p></div>';
+  if (!p || !p.chat.length) c.innerHTML = `<div class="hero"><div class="logo">${ICO('spark')}</div><h1>¿Qué add-on creamos hoy?</h1><div class="chips"><button data-q="addon">${ICO('spark')}Nuevo add-on</button><button data-q="tex">${ICO('grid')}Textura 16x16</button><button data-q="geo">${ICO('cube')}Modelo 3D</button></div></div>`;
   else p.chat.forEach(m => c.append(el(m)));
   c.scrollTop = c.scrollHeight;
 }
@@ -51,7 +57,8 @@ function add(m) {
 }
 const bot = t => add({ r: 'b', t });
 $('#chat').onclick = e => {
-  const b = e.target;
+  const b = e.target, q = b.closest('[data-q]');
+  if (q) return ACT[q.dataset.q]();
   if (b.matches('img.px')) return b.classList.toggle('big');
   const box = b.closest('.code'); if (!box) return;
   const txt = box.querySelector('pre').textContent;
@@ -158,23 +165,23 @@ async function exportar() {
 /* ---------- chat / Gemini / offline ---------- */
 async function gemini() {
   const hist = proj().chat.filter(m => m.r === 'u' || m.r === 'b').slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t }] }));
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${LS.af_m || 'gemini-2.5-flash'}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': LS.af_k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYS }] }, contents: hist }) });
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': LS.af_k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYS }] }, contents: hist }) });
   const j = await res.json(); if (!res.ok) throw new Error(j.error ? j.error.message : res.status);
   return ((j.candidates || [])[0]?.content?.parts || []).map(x => x.text || '').join('') || '(sin respuesta)';
 }
 async function send() {
   const t = $('#inp').value.trim(); if (!t) return;
   $('#inp').value = ''; add({ r: 'u', t });
-  if (LS.af_k) { try { bot(await gemini()); } catch (e) { bot('⚠️ No pude contactar a Gemini (' + e.message + '). Puedes seguir con las plantillas del menú +.'); } return; }
+  if (LS.af_k) { try { bot(await gemini()); } catch (e) { bot('⚠️ No pude contactar a Gemini (' + e.message + ').' + (/not found|404|no longer|deprecat/i.test(e.message) ? ' Abre Configuración y toca «Actualizar lista de modelos».' : ' Puedes seguir con las plantillas del menú +.')); } return; }
   const l = t.toLowerCase();
   if (/valid|json/.test(l)) { $('#inp').value = /^[\[{]/.test(t) ? t : ''; validar(); }
   else if (/textura|pixel/.test(l)) $('#tex').showModal();
   else if (/modelo|geo/.test(l)) newGeo();
   else if (/add-?on|manifest|nuevo|crear/.test(l)) newAddon();
-  else bot('📴 **Modo Offline**: sin API Key uso plantillas locales. Toca **+** para crear un add-on, validar JSON, dibujar una textura o generar un modelo. Para chatear con IA, agrega tu clave en ⚙️.');
+  else bot('Sin API Key trabajo con plantillas locales. Toca **+** para crear un add-on, validar JSON, dibujar una textura o generar un modelo. Para chatear con IA, agrega tu clave en Configuración.');
 }
 const ACT = { addon: newAddon, json: validar, tex: () => $('#tex').showModal(), geo: newGeo };
-$('#menu').onclick = e => { const a = e.target.dataset.a; if (a) { $('#menu').hidden = true; ACT[a](); } };
+$('#menu').onclick = e => { const b = e.target.closest('[data-a]'); if (b) { $('#menu').hidden = true; ACT[b.dataset.a](); } };
 $('#plus').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#send').onclick = send;
 $('#inp').oninput = e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; };
@@ -188,10 +195,36 @@ $('#mic').onclick = () => {
 };
 
 /* ---------- drawer y configuración ---------- */
-const mode = () => $('#mode').textContent = LS.af_k ? '✨ Gemini' : '📴 Offline';
+const paint = () => $('#modelName').textContent = model();
+const fill = () => { const cur = LS.af_m; $('#model').innerHTML = [...new Set([...models(), cur])].map(m => `<option${m === cur ? ' selected' : ''}>${m}</option>`).join(''); };
+const closeDrawer = () => document.body.classList.remove('open');
 $('#menuBtn').onclick = () => document.body.classList.add('open');
-$('#ov').onclick = () => document.body.classList.remove('open');
-$('#newchat').onclick = () => { cur = null; drawProj(); show(); document.body.classList.remove('open'); };
-$('#cfg').onclick = () => { $('#key').value = LS.af_k || ''; $('#model').value = LS.af_m || 'gemini-2.5-flash'; document.body.classList.remove('open'); $('#set').showModal(); };
-$('#setSave').onclick = () => { const k = $('#key').value.trim(); k ? LS.af_k = k : LS.removeItem('af_k'); LS.af_m = $('#model').value; mode(); $('#set').close(); };
-drawProj(); show(); mode();
+$('#ov').onclick = closeDrawer;
+$('#newchat').onclick = () => { cur = null; drawProj(); show(); closeDrawer(); };
+$('#cfg').onclick = () => { $('#key').value = LS.af_k || ''; $('#manual').value = LS.af_mm || ''; $('#setMsg').textContent = ''; fill(); closeDrawer(); $('#set').showModal(); };
+$('#modelPill').onclick = $('#cfg').onclick;
+$('#refresh').onclick = async () => {
+  const k = $('#key').value.trim() || LS.af_k, msg = $('#setMsg');
+  if (!k) return msg.textContent = 'Pega tu API Key para consultar los modelos disponibles.';
+  msg.textContent = 'Consultando…';
+  try {
+    const out = []; let tok = '';
+    do {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { headers: { 'x-goog-api-key': k } });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error ? j.error.message : r.status);
+      out.push(...(j.models || [])); tok = j.nextPageToken || '';
+    } while (tok);
+    const l = out.filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
+      .filter(n => /^gemini/.test(n) && !/embedding|tts|image|live|audio|robotics|computer-use|2\.5/.test(n));
+    if (!l.length) throw new Error('la API no devolvió modelos compatibles');
+    l.sort((a, b) => (b === DEF) - (a === DEF) || a.localeCompare(b));
+    LS.af_l = JSON.stringify(l); if (!l.includes(LS.af_m)) LS.af_m = l[0];
+    fill(); msg.textContent = l.length + ' modelos disponibles.';
+  } catch (e) { msg.textContent = 'No se pudo actualizar: ' + e.message; }
+};
+$('#setSave').onclick = () => {
+  const k = $('#key').value.trim(), mm = $('#manual').value.trim();
+  k ? LS.af_k = k : LS.removeItem('af_k'); LS.af_m = $('#model').value || DEF; mm ? LS.af_mm = mm : LS.removeItem('af_mm');
+  paint(); $('#set').close();
+};
+drawProj(); show(); paint();

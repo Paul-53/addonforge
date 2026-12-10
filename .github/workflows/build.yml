@@ -26,6 +26,7 @@ jobs:
       - name: Crear proyecto Android y sincronizar
         run: |
           [ -d android ] || npx cap add android
+          node scripts/patch-android.js
           npx cap sync android
 
       - name: Compilar APK (debug)

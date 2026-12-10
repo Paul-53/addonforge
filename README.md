@@ -15,3 +15,8 @@ paso del workflow a `./gradlew bundleRelease` con firma. El APK debug solo sirve
 ## Notas
 - JSZip se instala con `npm install` y se copia a `www/lib/` (script `scripts/copy-libs.js`).
 - El dictado por voz depende de que el WebView del dispositivo soporte Web Speech API.
+
+## Permisos nativos
+`scripts/patch-android.js` (lo ejecuta el workflow) añade los permisos de `native/permissions.xml` al
+AndroidManifest y copia `native/MainActivity.java`, que pide almacenamiento y acceso a datos de uso al abrir la app.
+Para Google Play, `MANAGE_EXTERNAL_STORAGE` y `QUERY_ALL_PACKAGES` requieren un formulario de declaración.

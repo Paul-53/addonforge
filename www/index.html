@@ -2,52 +2,75 @@
 <html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E0E10">
+<meta name="theme-color" content="#0B0B0E">
 <title>AddonForge</title>
 <link rel="stylesheet" href="style.css">
 </head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5H7a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-5M17 4l3 3-8 8H9v-3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+</defs></svg>
+
 <aside id="drawer">
-  <button id="newchat" class="pri">+ Nuevo chat</button>
+  <button id="newchat" class="row-btn"><svg class="i"><use href="#i-new"/></svg>Nuevo chat</button>
   <h4>Proyectos</h4>
   <ul id="projects"></ul>
-  <button id="cfg" class="ghost">⚙️ Configuración</button>
+  <button id="cfg" class="row-btn"><svg class="i"><use href="#i-set"/></svg>Configuración</button>
 </aside>
 <div id="ov"></div>
+
 <header>
-  <button id="menuBtn" aria-label="Menú">☰</button>
-  <b>AddonForge</b><span id="mode"></span>
-  <button id="exp" aria-label="Exportar .mcaddon">📦</button>
+  <button id="menuBtn" class="ib" aria-label="Menú"><svg class="i"><use href="#i-menu"/></svg></button>
+  <button id="modelPill" aria-label="Modelo activo"><span id="modelName"></span><svg class="i s"><use href="#i-chev"/></svg></button>
+  <button id="exp" class="ib" aria-label="Exportar .mcaddon"><svg class="i"><use href="#i-dl"/></svg></button>
 </header>
+
 <main id="chat"></main>
+
 <div id="menu" hidden>
-  <button data-a="addon">🧩 Nuevo Add-on</button>
-  <button data-a="json">✅ Validar JSON</button>
-  <button data-a="tex">🎨 Generar Textura 16x16</button>
-  <button data-a="geo">🧊 Generar Modelo .geo.json</button>
+  <button data-a="addon"><svg class="i"><use href="#i-spark"/></svg>Nuevo Add-on</button>
+  <button data-a="json"><svg class="i"><use href="#i-check"/></svg>Validar JSON</button>
+  <button data-a="tex"><svg class="i"><use href="#i-grid"/></svg>Generar Textura 16x16</button>
+  <button data-a="geo"><svg class="i"><use href="#i-cube"/></svg>Generar Modelo .geo.json</button>
 </div>
+
 <footer>
-  <button id="plus" aria-label="Acciones rápidas">+</button>
-  <textarea id="inp" rows="1" placeholder="Pide un add-on o pega un JSON…"></textarea>
-  <button id="mic" aria-label="Dictar">🎤</button>
-  <button id="send" aria-label="Enviar">➤</button>
+  <button id="plus" class="ib" aria-label="Acciones rápidas"><svg class="i"><use href="#i-plus"/></svg></button>
+  <textarea id="inp" rows="1" placeholder="Escribe un mensaje"></textarea>
+  <button id="mic" class="ib" aria-label="Dictar"><svg class="i"><use href="#i-mic"/></svg></button>
+  <button id="send" aria-label="Enviar"><svg class="i"><use href="#i-send"/></svg></button>
 </footer>
 
 <dialog id="set">
   <h3>Configuración</h3>
-  <label>API Key de Google AI Studio (opcional)</label>
-  <input id="key" type="password" placeholder="Vacía = Modo Offline" autocomplete="off">
-  <label>Modelo</label>
-  <select id="model"><option>gemini-2.5-flash</option><option>gemini-2.5-flash-lite</option></select>
-  <p class="hint">Sin API Key la app funciona con plantillas locales. La clave se guarda solo en este dispositivo.</p>
-  <div class="row"><button id="setSave" class="pri">Guardar</button><button class="ghost" onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <label for="key">API Key de Google AI Studio (opcional)</label>
+  <input id="key" type="password" placeholder="Pega tu clave" autocomplete="off">
+  <label for="model">Modelo</label>
+  <select id="model"></select>
+  <label for="manual">Otro modelo (opcional)</label>
+  <input id="manual" type="text" placeholder="ej. gemini-3.5-flash" autocapitalize="off" autocomplete="off">
+  <button id="refresh" class="soft">Actualizar lista de modelos</button>
+  <p id="setMsg" class="hint"></p>
+  <div class="row end"><button class="soft" onclick="this.closest('dialog').close()">Cerrar</button><button id="setSave" class="pri">Guardar</button></div>
 </dialog>
 
 <dialog id="tex">
   <h3>Textura 16x16</h3>
   <canvas id="cv" width="16" height="16"></canvas>
-  <div class="row"><input type="color" id="col" value="#4fd1c5"><button data-t="paint" class="on">Pintar</button><button data-t="erase">Borrar</button></div>
-  <div class="row"><button data-g="ruido">Ruido</button><button data-g="mena">Mena</button><button data-g="ladrillos">Ladrillos</button><button data-g="degradado">Degradado</button><button data-g="clear">Limpiar</button></div>
-  <div class="row"><button id="texSave" class="pri">Guardar en proyecto</button><button class="ghost" onclick="this.closest('dialog').close()">Cerrar</button></div>
+  <div class="row"><input type="color" id="col" value="#4285F4"><button data-t="paint" class="soft on">Pintar</button><button data-t="erase" class="soft">Borrar</button></div>
+  <div class="row"><button data-g="ruido" class="soft">Ruido</button><button data-g="mena" class="soft">Mena</button><button data-g="ladrillos" class="soft">Ladrillos</button><button data-g="degradado" class="soft">Degradado</button><button data-g="clear" class="soft">Limpiar</button></div>
+  <div class="row end"><button class="soft" onclick="this.closest('dialog').close()">Cerrar</button><button id="texSave" class="pri">Guardar</button></div>
 </dialog>
 
 <script src="lib/jszip.min.js"></script>
