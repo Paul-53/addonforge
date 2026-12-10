@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E0E10">
+<title>AddonForge</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<aside id="drawer">
+  <button id="newchat" class="pri">+ Nuevo chat</button>
+  <h4>Proyectos</h4>
+  <ul id="projects"></ul>
+  <button id="cfg" class="ghost">⚙️ Configuración</button>
+</aside>
+<div id="ov"></div>
+<header>
+  <button id="menuBtn" aria-label="Menú">☰</button>
+  <b>AddonForge</b><span id="mode"></span>
+  <button id="exp" aria-label="Exportar .mcaddon">📦</button>
+</header>
+<main id="chat"></main>
+<div id="menu" hidden>
+  <button data-a="addon">🧩 Nuevo Add-on</button>
+  <button data-a="json">✅ Validar JSON</button>
+  <button data-a="tex">🎨 Generar Textura 16x16</button>
+  <button data-a="geo">🧊 Generar Modelo .geo.json</button>
+</div>
+<footer>
+  <button id="plus" aria-label="Acciones rápidas">+</button>
+  <textarea id="inp" rows="1" placeholder="Pide un add-on o pega un JSON…"></textarea>
+  <button id="mic" aria-label="Dictar">🎤</button>
+  <button id="send" aria-label="Enviar">➤</button>
+</footer>
+
+<dialog id="set">
+  <h3>Configuración</h3>
+  <label>API Key de Google AI Studio (opcional)</label>
+  <input id="key" type="password" placeholder="Vacía = Modo Offline" autocomplete="off">
+  <label>Modelo</label>
+  <select id="model"><option>gemini-2.5-flash</option><option>gemini-2.5-flash-lite</option></select>
+  <p class="hint">Sin API Key la app funciona con plantillas locales. La clave se guarda solo en este dispositivo.</p>
+  <div class="row"><button id="setSave" class="pri">Guardar</button><button class="ghost" onclick="this.closest('dialog').close()">Cerrar</button></div>
+</dialog>
+
+<dialog id="tex">
+  <h3>Textura 16x16</h3>
+  <canvas id="cv" width="16" height="16"></canvas>
+  <div class="row"><input type="color" id="col" value="#4fd1c5"><button data-t="paint" class="on">Pintar</button><button data-t="erase">Borrar</button></div>
+  <div class="row"><button data-g="ruido">Ruido</button><button data-g="mena">Mena</button><button data-g="ladrillos">Ladrillos</button><button data-g="degradado">Degradado</button><button data-g="clear">Limpiar</button></div>
+  <div class="row"><button id="texSave" class="pri">Guardar en proyecto</button><button class="ghost" onclick="this.closest('dialog').close()">Cerrar</button></div>
+</dialog>
+
+<script src="lib/jszip.min.js"></script>
+<script src="app.js"></script>
+</body></html>
