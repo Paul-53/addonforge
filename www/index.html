@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0E">
-<title>AddonForge</title>
+<title>Creasalu IA</title>
 <link rel="stylesheet" href="style.css">
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -20,20 +20,29 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
 </defs></svg>
 
 <aside id="drawer">
+  <div class="brand">Creasalu IA</div>
   <button id="newchat" class="row-btn"><svg class="i"><use href="#i-new"/></svg>Nuevo chat</button>
   <h4>Proyectos</h4>
   <ul id="projects"></ul>
   <button id="cfg" class="row-btn"><svg class="i"><use href="#i-set"/></svg>Configuración</button>
+  <div id="acct">
+    <div class="who"><div id="av"></div><div class="wh"><b id="aName"></b><span id="aMailTxt"></span></div></div>
+    <div id="tok"></div>
+    <button id="out" class="row-btn"><svg class="i"><use href="#i-out"/></svg>Cerrar sesión</button>
+  </div>
 </aside>
 <div id="ov"></div>
 
 <header>
   <button id="menuBtn" class="ib" aria-label="Menú"><svg class="i"><use href="#i-menu"/></svg></button>
-  <button id="modelPill" aria-label="Modelo activo"><span id="modelName"></span><svg class="i s"><use href="#i-chev"/></svg></button>
+  <div id="center"><b id="brand">Creasalu IA</b><button id="modelPill" aria-label="Modelo activo"><span id="modelName"></span><svg class="i s"><use href="#i-chev"/></svg></button></div>
   <button id="exp" class="ib" aria-label="Exportar .mcaddon"><svg class="i"><use href="#i-dl"/></svg></button>
 </header>
 
@@ -44,8 +53,12 @@
   <button data-a="json"><svg class="i"><use href="#i-check"/></svg>Validar JSON</button>
   <button data-a="tex"><svg class="i"><use href="#i-grid"/></svg>Generar Textura 16x16</button>
   <button data-a="geo"><svg class="i"><use href="#i-cube"/></svg>Generar Modelo .geo.json</button>
+  <button data-a="vid"><svg class="i"><use href="#i-video"/></svg>Video de referencia</button>
+  <button data-a="imp"><svg class="i"><use href="#i-folder"/></svg>Importar carpeta o archivo</button>
   <button data-a="undo"><svg class="i"><use href="#i-undo"/></svg>Deshacer último cambio</button>
 </div>
+
+<div id="att" hidden><div id="thumbs"></div><button id="attX" aria-label="Quitar video"><svg class="i"><use href="#i-x"/></svg></button></div>
 
 <footer>
   <button id="plus" class="ib" aria-label="Acciones rápidas"><svg class="i"><use href="#i-plus"/></svg></button>
@@ -64,7 +77,7 @@
   <input id="manual" type="text" placeholder="ej. gemini-3.5-flash" autocapitalize="off" autocomplete="off">
   <button id="refresh" class="soft">Actualizar lista de modelos</button>
   <p id="setMsg" class="hint"></p>
-  <p class="ver">AddonForge v<span id="ver"></span></p>
+  <p class="ver" id="ver"></p>
   <div class="row end"><button class="soft" onclick="this.closest('dialog').close()">Cerrar</button><button id="setSave" class="pri">Guardar</button></div>
 </dialog>
 
@@ -76,6 +89,36 @@
   <div class="row end"><button class="soft" onclick="this.closest('dialog').close()">Cerrar</button><button id="texSave" class="pri">Guardar</button></div>
 </dialog>
 
+<section id="auth" hidden>
+  <div class="logo"><svg class="i"><use href="#i-spark"/></svg></div>
+  <h1>Creasalu IA</h1>
+  <p class="sub">Crea add-ons de Minecraft con IA</p>
+  <button id="gBtn" class="gbtn"><span class="g">G</span>Continuar con Google</button>
+  <div class="sep"><span>o con correo</span></div>
+  <input id="aMail" type="email" placeholder="Correo" autocomplete="email" autocapitalize="off">
+  <input id="aPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <div class="row"><button id="liBtn" class="pri">Iniciar sesión</button><button id="suBtn" class="soft">Crear cuenta</button></div>
+  <p id="aErr" class="hint err"></p>
+  <button id="localBtn" class="link">Continuar sin cuenta (modo local)</button>
+</section>
+
+<input type="file" id="fin" multiple webkitdirectory hidden>
+<input type="file" id="vin" accept="video/*" hidden>
+
+<script>
+  // === Pega aquí tu firebaseConfig (Firebase Console > Configuración del proyecto > Tus apps > Web) ===
+  window.FIREBASE_CONFIG = {
+    apiKey: "TU_API_KEY",
+    authDomain: "TU_PROYECTO.firebaseapp.com",
+    projectId: "TU_PROYECTO",
+    storageBucket: "TU_PROYECTO.appspot.com",
+    messagingSenderId: "000000000000",
+    appId: "1:000000000000:web:0000000000000000"
+  };
+</script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="version.js"></script>
 <script src="app.js"></script>

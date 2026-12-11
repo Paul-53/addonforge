@@ -1,8 +1,8 @@
 {
-  "name": "addonforge",
-  "version": "1.0.0",
+  "name": "creasalu-ia",
+  "version": "1.4.0",
   "private": true,
-  "description": "Asistente para crear add-ons de Minecraft Bedrock",
+  "description": "Creasalu IA: asistente para crear add-ons de Minecraft Bedrock",
   "scripts": {
     "postinstall": "node scripts/copy-libs.js",
     "sync": "npx cap sync android"
@@ -12,6 +12,7 @@
     "@capacitor/core": "^6.1.0",
     "@capacitor/filesystem": "^6.0.0",
     "@capacitor/share": "^6.0.0",
+    "firebase": "^10.14.1",
     "jszip": "^3.10.1"
   },
   "devDependencies": {

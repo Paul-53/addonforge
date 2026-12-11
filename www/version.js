@@ -1,1 +1,1 @@
-window.AF_VERSION="1.2.0";
+window.AF_VERSION="1.4.0";

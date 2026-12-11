@@ -27,6 +27,15 @@ jobs:
       - name: Instalar dependencias (copia JSZip a www/lib)
         run: npm install
 
+      - name: Google Sign-In nativo (solo si existe google-services.json)
+        run: |
+          if [ -f google-services.json ]; then
+            npm install @capacitor-firebase/authentication@^6 --no-audit --no-fund
+            echo "Plugin de Google Sign-In instalado"
+          else
+            echo "Sin google-services.json: se compila sin Google nativo (correo/contraseña y modo local funcionan igual)"
+          fi
+
       - name: Preparar firma del APK
         env:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -64,10 +73,10 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "AddonForge-v${{ steps.v.outputs.name }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Creasalu-IA-v${{ steps.v.outputs.name }}.apk"
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
-          name: AddonForge-v${{ steps.v.outputs.name }}
-          path: AddonForge-v${{ steps.v.outputs.name }}.apk
+          name: Creasalu-IA-v${{ steps.v.outputs.name }}
+          path: Creasalu-IA-v${{ steps.v.outputs.name }}.apk

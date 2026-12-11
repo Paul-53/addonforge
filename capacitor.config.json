@@ -1,6 +1,9 @@
 {
-  "appId": "com.tuusuario.addonforge",
-  "appName": "AddonForge",
+  "appId": "com.creasalu.ia",
+  "appName": "Creasalu IA",
   "webDir": "www",
-  "android": { "backgroundColor": "#0E0E10" }
+  "android": { "backgroundColor": "#0B0B0E" },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
 }

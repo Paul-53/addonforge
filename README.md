@@ -1,4 +1,4 @@
-# AddonForge
+# Creasalu IA
 
 App Android (HTML/CSS/JS + Capacitor) para crear add-ons de Minecraft Bedrock.
 
@@ -6,7 +6,7 @@ App Android (HTML/CSS/JS + Capacitor) para crear add-ons de Minecraft Bedrock.
 1. Crea un repositorio en GitHub y sube todo el contenido de esta carpeta (rama `main`).
 2. Cambia `appId` en `capacitor.config.json` por el tuyo (ej. `com.tunombre.addonforge`).
 3. Pestaña **Actions → Build APK → Run workflow**.
-4. Al terminar, descarga `AddonForge-debug-apk` en **Artifacts**, descomprime e instala el `.apk`.
+4. Al terminar, descarga `Creasalu IA-debug-apk` en **Artifacts**, descomprime e instala el `.apk`.
 
 ## Para Google Play
 Play exige un **AAB firmado**: crea un keystore, guárdalo como secretos de GitHub y cambia el último
@@ -28,7 +28,7 @@ Para cada mejora edita SOLO estas dos líneas de `version.json`:
 "versionCode": 3          // siempre +1 (2 -> 3 -> 4 ...)
 ```
 `scripts/patch-android.js` las copia a `android/app/build.gradle` (`versionCode` / `versionName`), a `www/version.js`
-(se ve en Configuración) y el workflow nombra el APK `AddonForge-v<versionName>.apk`.
+(se ve en Configuración) y el workflow nombra el APK `Creasalu IA-v<versionName>.apk`.
 
 ## Firma (keystore)
 Por defecto firma con `keystore/addonforge.jks` (incluida; clave y alias `addonforge`). Sirve para actualizar siempre sobre
@@ -39,3 +39,13 @@ pkg install openjdk-17
 keytool -genkeypair -keystore mi.jks -alias miapp -keyalg RSA -keysize 2048 -validity 10000
 base64 -w0 mi.jks   # pega el resultado en KEYSTORE_BASE64
 ```
+
+
+## Cuentas (Firebase) — v1.4.0
+1. Firebase Console: crea el proyecto, activa Authentication (Correo/contraseña y Google) y Firestore (modo producción).
+2. Pega `firestore.rules` en Firestore > Reglas > Publicar.
+3. Registra la app Android `com.creasalu.ia` con el SHA-1 de tu keystore (la incluida: `23:94:97:9D:78:38:B1:93:B0:D4:2B:E2:20:AA:D6:E3:D2:4B:59:5D`),
+   descarga `google-services.json` y súbelo a la RAÍZ del repo (activa Google nativo en el build).
+4. Agrega una app Web, copia su `firebaseConfig` y pégalo en `www/index.html` (bloque `window.FIREBASE_CONFIG`).
+5. Crea tu usuario dueño en Authentication > Users ANTES de publicar la app.
+6. (Opcional) Clave compartida: documento `config/ai` con el campo `apiKey`. Cualquier usuario con sesión puede leerla.

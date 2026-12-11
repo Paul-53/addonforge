@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // Correo del dueño (no es secreto; no hay contraseñas en ningún archivo)
+    function isOwner() { return signedIn() && request.auth.token.email == 'cuxxgf@gmail.com'; }
+    function isAdminDoc() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    // Fecha de hoy en UTC (YYYY-MM-DD); la app usa la misma fecha UTC
+    function pad(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function today() { return string(request.time.year()) + '-' + pad(request.time.month()) + '-' + pad(request.time.day()); }
+    function onlyFields() { return request.resource.data.keys().hasOnly(['email', 'role', 'tokensUsedToday', 'lastResetDate']); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner() || isAdminDoc());
+
+      // Crear su propio documento: el rol lo decide el correo autenticado, nunca el cliente
+      allow create: if signedIn() && request.auth.uid == uid
+        && onlyFields()
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == (isOwner() ? 'admin' : 'user')
+        && request.resource.data.tokensUsedToday == 0
+        && request.resource.data.lastResetDate == today();
+
+      // Actualizar: el rol y el correo no cambian; el contador solo sube durante el día,
+      // y solo se reinicia (a 0) cuando la fecha guardada ya no es la de hoy.
+      allow update: if signedIn() && request.auth.uid == uid
+        && onlyFields()
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && (
+          ( request.resource.data.lastResetDate == resource.data.lastResetDate
+            && request.resource.data.tokensUsedToday >= resource.data.tokensUsedToday
+            && request.resource.data.tokensUsedToday <= resource.data.tokensUsedToday + 100000 )
+          ||
+          ( resource.data.lastResetDate != today()
+            && request.resource.data.lastResetDate == today()
+            && request.resource.data.tokensUsedToday == 0 )
+        );
+
+      allow delete: if false;
+    }
+
+    // Opcional: config/ai { apiKey: "..." } = clave compartida (solo el dueño la escribe)
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isOwner() || isAdminDoc();
+    }
+  }
+}
