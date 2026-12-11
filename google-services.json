@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "771152610828",
+    "project_id": "base-55dee",
+    "storage_bucket": "base-55dee.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:771152610828:android:ea4f0b3bd03896ff62d029",
+        "android_client_info": {
+          "package_name": "com.creasalu.ia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD16vomLAD_whZKOrvjFqQpcuy217er3bQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
