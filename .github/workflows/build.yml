@@ -20,21 +20,54 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Leer versión (version.json)
+        id: v
+        run: echo "name=$(node -p "require('./version.json').versionName")" >> "$GITHUB_OUTPUT"
+
       - name: Instalar dependencias (copia JSZip a www/lib)
         run: npm install
 
-      - name: Crear proyecto Android y sincronizar
+      - name: Preparar firma del APK
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          S_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          S_ALIAS: ${{ secrets.KEY_ALIAS }}
+          S_KPASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "KS_FILE=$RUNNER_TEMP/release.jks"
+              echo "KS_PASS=$S_PASS"
+              echo "KS_ALIAS=$S_ALIAS"
+              echo "KEY_PASS=${S_KPASS:-$S_PASS}"
+            } >> "$GITHUB_ENV"
+            echo "Firmando con tu keystore (secrets de GitHub)"
+          else
+            {
+              echo "KS_FILE=$GITHUB_WORKSPACE/keystore/addonforge.jks"
+              echo "KS_PASS=addonforge"
+              echo "KS_ALIAS=addonforge"
+              echo "KEY_PASS=addonforge"
+            } >> "$GITHUB_ENV"
+            echo "Firmando con la keystore incluida en el repo"
+          fi
+
+      - name: Crear proyecto Android, parchear y sincronizar
         run: |
           [ -d android ] || npx cap add android
           node scripts/patch-android.js
           npx cap sync android
 
-      - name: Compilar APK (debug)
+      - name: Compilar APK firmado (release)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Renombrar APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "AddonForge-v${{ steps.v.outputs.name }}.apk"
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
-          name: AddonForge-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AddonForge-v${{ steps.v.outputs.name }}
+          path: AddonForge-v${{ steps.v.outputs.name }}.apk

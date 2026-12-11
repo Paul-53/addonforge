@@ -19,6 +19,7 @@
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
 </defs></svg>
 
@@ -43,6 +44,7 @@
   <button data-a="json"><svg class="i"><use href="#i-check"/></svg>Validar JSON</button>
   <button data-a="tex"><svg class="i"><use href="#i-grid"/></svg>Generar Textura 16x16</button>
   <button data-a="geo"><svg class="i"><use href="#i-cube"/></svg>Generar Modelo .geo.json</button>
+  <button data-a="undo"><svg class="i"><use href="#i-undo"/></svg>Deshacer último cambio</button>
 </div>
 
 <footer>
@@ -62,6 +64,7 @@
   <input id="manual" type="text" placeholder="ej. gemini-3.5-flash" autocapitalize="off" autocomplete="off">
   <button id="refresh" class="soft">Actualizar lista de modelos</button>
   <p id="setMsg" class="hint"></p>
+  <p class="ver">AddonForge v<span id="ver"></span></p>
   <div class="row end"><button class="soft" onclick="this.closest('dialog').close()">Cerrar</button><button id="setSave" class="pri">Guardar</button></div>
 </dialog>
 
@@ -74,5 +77,6 @@
 </dialog>
 
 <script src="lib/jszip.min.js"></script>
+<script src="version.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -11,7 +11,19 @@ if (LS.af_mm && /2\.5/.test(LS.af_mm)) LS.removeItem('af_mm');
 const models = () => { let l; try { l = JSON.parse(LS.af_l || 'null'); } catch (e) { } return (l && l.length ? l : BASE).filter(m => !/2\.5/.test(m)); };
 const model = () => LS.af_mm || LS.af_m;
 const ICO = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
-const save = () => LS.af_p = JSON.stringify(P);
+const save = () => { try { LS.af_p = JSON.stringify(P); } catch (e) { console.warn('almacenamiento lleno', e); } };
+function setFile(path, content) { // guarda copia previa para poder deshacer
+  const p = ensure('Nuevo proyecto'); p.hist = p.hist || [];
+  p.hist.push({ k: path, v: path in p.files ? p.files[path] : null }); if (p.hist.length > 10) p.hist.shift();
+  p.files[path] = content; save();
+}
+function undo(path) {
+  const p = proj(); if (!p || !p.hist) return null; let i = p.hist.length - 1;
+  if (path) while (i >= 0 && p.hist[i].k !== path) i--;
+  if (i < 0) return null; const [h] = p.hist.splice(i, 1);
+  h.v === null ? delete p.files[h.k] : p.files[h.k] = h.v; save(); return h.k;
+}
+function undoLast() { const p = proj(), h = p && p.hist && p.hist[p.hist.length - 1]; if (!h) return bot('No hay cambios para deshacer.'); bot('Cambio revertido en `' + undo(h.k) + '`.'); }
 const proj = () => P.find(p => p.id === cur);
 
 /* ---------- proyectos ---------- */
@@ -42,19 +54,23 @@ function fmt(t) {
 }
 function el(m) {
   const d = document.createElement('div'); d.className = 'msg ' + (m.r === 'u' ? 'u' : 'b');
-  d.innerHTML = m.r === 'tex' ? `<p>${esc(m.t)}</p><img class="px" src="${m.src}" alt="textura">` : m.r === 'u' ? `<p>${esc(m.t).replace(/\n/g, '<br>')}</p>` : fmt(m.t);
+  d.innerHTML = m.r === 'geo' ? `<p>${esc(m.t)} (arrastra para rotar)</p><canvas class="v3d" width="320" height="230"></canvas>` : m.r === 'tex' ? `<p>${esc(m.t)}</p><img class="px" src="${m.src}" alt="textura">` : m.r === 'u' ? `<p>${esc(m.t).replace(/\n/g, '<br>')}</p>` : fmt(m.t);
+  if (m.r === 'geo') viewer(d.querySelector('canvas'), m.path);
   return d;
 }
 function show() {
   const c = $('#chat'), p = proj(); c.innerHTML = '';
   if (!p || !p.chat.length) c.innerHTML = `<div class="hero"><div class="logo">${ICO('spark')}</div><h1>¿Qué add-on creamos hoy?</h1><div class="chips"><button data-q="addon">${ICO('spark')}Nuevo add-on</button><button data-q="tex">${ICO('grid')}Textura 16x16</button><button data-q="geo">${ICO('cube')}Modelo 3D</button></div></div>`;
-  else p.chat.forEach(m => c.append(el(m)));
+  else p.chat.slice(-20).forEach(m => c.append(el(m)));
   c.scrollTop = c.scrollHeight;
 }
 function add(m) {
-  const p = ensure(m.r === 'u' ? m.t.slice(0, 24) : undefined); p.chat.push(m); save();
-  const c = $('#chat'); if (p.chat.length === 1) c.innerHTML = ''; c.append(el(m)); c.scrollTop = c.scrollHeight;
+  const p = ensure(m.r === 'u' ? m.t.slice(0, 24) : undefined); p.chat.push(m); if (p.chat.length > 200) p.chat.splice(0, p.chat.length - 200); save();
+  const c = $('#chat'); if (p.chat.length === 1) c.innerHTML = ''; c.append(el(m));
+  for (const o of [...c.querySelectorAll('.msg:not(.typing)')].slice(0, -20)) o.remove();
+  c.scrollTop = c.scrollHeight;
 }
+function typing() { const d = document.createElement('div'); d.className = 'msg b typing'; d.innerHTML = '<i></i><i></i><i></i>'; const c = $('#chat'); c.append(d); c.scrollTop = c.scrollHeight; return d; }
 const bot = t => add({ r: 'b', t });
 $('#chat').onclick = e => {
   const b = e.target, q = b.closest('[data-q]');
@@ -63,7 +79,12 @@ $('#chat').onclick = e => {
   const box = b.closest('.code'); if (!box) return;
   const txt = box.querySelector('pre').textContent;
   if (b.dataset.c !== undefined) { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => b.textContent = '✓ Copiado').catch(() => b.textContent = 'No se pudo'); setTimeout(() => b.textContent = 'Copiar', 1500); }
-  if (b.dataset.s !== undefined) { const [l, ...r] = txt.split('\n'); proj().files[l.match(/ruta:\s*(\S+)/)[1]] = r.join('\n'); save(); b.textContent = '✓ Guardado'; }
+  if (b.dataset.s !== undefined) {
+    const [l, ...r] = txt.split('\n'), path = l.match(/ruta:\s*(\S+)/)[1];
+    if (b.dataset.s === 'u') { undo(path); b.dataset.s = ''; b.textContent = 'Guardar'; return; }
+    setFile(path, r.join('\n')); b.dataset.s = 'u'; b.textContent = 'Deshacer';
+    if (/\.geo\.json$/.test(path)) add({ r: 'geo', t: 'Vista previa de ' + path, path });
+  }
 };
 
 /* ---------- JSON ---------- */
@@ -107,7 +128,7 @@ $('#tex').onclick = e => {
 };
 $('#texSave').onclick = () => {
   const n = slug(prompt('Nombre de la textura:', 'mi_textura') || ''); if (!n) return;
-  const src = cv.toDataURL('image/png'); ensure('Nuevo proyecto').files[`RP/textures/items/${n}.png`] = src; save();
+  const src = cv.toDataURL('image/png'); setFile(`RP/textures/items/${n}.png`, src);
   $('#tex').close(); add({ r: 'tex', t: `Textura guardada: RP/textures/items/${n}.png (toca para ampliar)`, src });
 };
 
@@ -135,8 +156,31 @@ function newGeo() {
     bone('body', null, [0, 12, 0], [-4, 12, -2], [8, 12, 4], [16, 16]), bone('head', 'body', [0, 24, 0], [-4, 24, -4], [8, 8, 8], [0, 0]),
     bone('rightArm', 'body', [-5, 22, 0], [-8, 12, -2], [4, 12, 4], [40, 16]), bone('leftArm', 'body', [5, 22, 0], [4, 12, -2], [4, 12, 4], [40, 16], 1),
     bone('rightLeg', 'body', [-2, 12, 0], [-4, 0, -2], [4, 12, 4], [0, 16]), bone('leftLeg', 'body', [2, 12, 0], [0, 0, -2], [4, 12, 4], [0, 16], 1)] }] }, null, 2);
-  ensure('Nuevo proyecto').files[`RP/models/entity/${n}.geo.json`] = g; save();
-  bot(`🧊 Modelo guardado en \`RP/models/entity/${n}.geo.json\` (formato minecraft:geometry, 6 huesos). Edítalo o pídele cambios a la IA.\n\`\`\`json\n${g}\n\`\`\``);
+  const gp = `RP/models/entity/${n}.geo.json`; setFile(gp, g);
+  bot(`🧊 Modelo guardado en \`RP/models/entity/${n}.geo.json\` (formato minecraft:geometry, 6 huesos).\n\`\`\`json\n${g}\n\`\`\``);
+  add({ r: 'geo', t: 'Vista previa 3D', path: gp });
+}
+
+/* ---------- visor 3D (wireframe) ---------- */
+const VCOL = ['#4285F4', '#9B72CB', '#5ac8a8', '#f2b880', '#ef7b8f', '#8ab4f8'];
+function viewer(cv, path) {
+  let g; try { g = JSON.parse(strip(proj().files[path]))['minecraft:geometry'][0]; } catch (e) { return; }
+  const cubes = []; (g.bones || []).forEach((b, i) => (b.cubes || []).forEach(c => cubes.push({ o: c.origin, s: c.size, c: VCOL[i % 6] })));
+  if (!cubes.length) return;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, ymax = Math.max(1, ...cubes.map(c => c.o[1] + c.s[1]));
+  const ext = Math.max(ymax, 2 * Math.max(...cubes.flatMap(c => [Math.abs(c.o[0]), Math.abs(c.o[0] + c.s[0]), Math.abs(c.o[2]), Math.abs(c.o[2] + c.s[2])])));
+  const sc = Math.min(W, H) / (ext * 1.15), V = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]], E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  let yaw = .6, pit = .3, d = null;
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H); const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    for (const c of cubes) {
+      const P = V.map(v => { const x = c.o[0] + v[0] * c.s[0], y = c.o[1] + v[1] * c.s[1] - ymax / 2, z = c.o[2] + v[2] * c.s[2], Z = -x * sy + z * cy; return [W / 2 + (x * cy + z * sy) * sc, H / 2 - (y * cp + Z * sp) * sc]; });
+      ctx.strokeStyle = c.c; ctx.lineWidth = 1.5; ctx.beginPath(); E.forEach(([a, b]) => { ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); }); ctx.stroke();
+    }
+  };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); d = [e.clientX, e.clientY]; };
+  cv.onpointermove = e => { if (!d) return; yaw += (e.clientX - d[0]) * .012; pit = Math.max(-1.4, Math.min(1.4, pit + (e.clientY - d[1]) * .012)); d = [e.clientX, e.clientY]; draw(); };
+  cv.onpointerup = () => d = null; draw();
 }
 
 /* ---------- exportar .mcaddon ---------- */
@@ -154,7 +198,8 @@ async function exportar() {
     if (C && C.isNativePlatform && C.isNativePlatform()) {
       const { Filesystem, Share } = C.Plugins;
       const r = await Filesystem.writeFile({ path: file, data: await z.generateAsync({ type: 'base64' }), directory: 'CACHE' });
-      await Share.share({ title: file, url: r.uri, dialogTitle: 'Abrir con Minecraft' });
+      const o = window.AndroidBridge ? String(window.AndroidBridge.abrirArchivo(r.uri.replace(/^file:\/\//, ''))) : '';
+      if (o !== 'ok') await Share.share({ title: file, url: r.uri, dialogTitle: 'Abrir con Minecraft' });
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(await z.generateAsync({ type: 'blob' })); a.download = file; a.click();
     }
@@ -163,24 +208,56 @@ async function exportar() {
 }
 
 /* ---------- chat / Gemini / offline ---------- */
+const TOOLS = [{ functionDeclarations: [{ name: 'crear_alarma', description: 'Crea una alarma real en el reloj de Android del usuario.', parameters: { type: 'object', properties: { hora: { type: 'integer', description: 'Hora en formato 24 h (0-23)' }, minuto: { type: 'integer', description: 'Minuto (0-59)' }, etiqueta: { type: 'string', description: 'Texto de la alarma' } }, required: ['hora', 'minuto'] } }] }];
+const ahora = () => { const d = new Date(); return d.toLocaleString('es-ES', { dateStyle: 'full', timeStyle: 'medium' }) + ' (zona ' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')'; };
+function crearAlarma(h, m, msg) {
+  h = Math.trunc(h); m = Math.trunc(m);
+  if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) return 'Hora inválida.';
+  if (!window.AndroidBridge) return 'Las alarmas solo funcionan en la app instalada en Android.';
+  const r = String(window.AndroidBridge.crearAlarma(h, m, msg || 'AddonForge'));
+  return r === 'ok' ? `Alarma creada para las ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}.` : 'No se pudo crear la alarma: ' + r;
+}
+function parseAlarma(t) {
+  const l = t.toLowerCase(); if (/\ben\s+\d+\s*(min|hora)/.test(l)) return null;
+  const m = l.match(/alarma.*?\b(\d{1,2})(?:[:.h]\s*(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|de la mañana|de la tarde|de la noche)?/); if (!m) return null;
+  let h = +m[1], mi = +(m[2] || 0); const s = m[3] || ''; if (/y media/.test(l)) mi = 30;
+  if (/p\.?\s?m|tarde|noche/.test(s) && h < 12) h += 12; if (/a\.?\s?m|mañana/.test(s) && h === 12) h = 0;
+  if (h > 23 || mi > 59) return null; const e = t.match(/\bpara\s+(.+)$/i);
+  return { h, m: mi, msg: e ? e[1].slice(0, 60) : 'AddonForge' };
+}
 async function gemini() {
-  const hist = proj().chat.filter(m => m.r === 'u' || m.r === 'b').slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t }] }));
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': LS.af_k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYS }] }, contents: hist }) });
-  const j = await res.json(); if (!res.ok) throw new Error(j.error ? j.error.message : res.status);
-  return ((j.candidates || [])[0]?.content?.parts || []).map(x => x.text || '').join('') || '(sin respuesta)';
+  const contents = proj().chat.filter(m => m.r === 'u' || m.r === 'b').slice(-12).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.t }] }));
+  while (contents.length && contents[0].role === 'model') contents.shift();
+  for (let paso = 0; paso < 4; paso++) {
+    const sys = SYS + '\nFecha y hora actual del dispositivo del usuario: ' + ahora() + '. Si pide una alarma, usa la herramienta crear_alarma.';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': LS.af_k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents, tools: TOOLS }) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error ? j.error.message : res.status);
+    const parts = ((j.candidates || [])[0] || {}).content ? j.candidates[0].content.parts || [] : [], calls = parts.filter(x => x.functionCall);
+    if (!calls.length) return parts.map(x => x.text || '').join('') || '(sin respuesta)';
+    contents.push({ role: 'model', parts });
+    contents.push({ role: 'user', parts: calls.map(x => { const a = x.functionCall.args || {}; return { functionResponse: { name: x.functionCall.name, response: { resultado: x.functionCall.name === 'crear_alarma' ? crearAlarma(+a.hora, +a.minuto, a.etiqueta) : 'herramienta desconocida' } } }; }) });
+  }
+  return '(La IA hizo demasiados pasos seguidos; intenta de nuevo.)';
 }
 async function send() {
   const t = $('#inp').value.trim(); if (!t) return;
-  $('#inp').value = ''; add({ r: 'u', t });
-  if (LS.af_k) { try { bot(await gemini()); } catch (e) { bot('⚠️ No pude contactar a Gemini (' + e.message + ').' + (/not found|404|no longer|deprecat/i.test(e.message) ? ' Abre Configuración y toca «Actualizar lista de modelos».' : ' Puedes seguir con las plantillas del menú +.')); } return; }
+  $('#inp').value = ''; $('#inp').style.height = 'auto'; add({ r: 'u', t });
   const l = t.toLowerCase();
+  if (LS.af_k) {
+    const tp = typing();
+    try { const r = await gemini(); tp.remove(); bot(r); }
+    catch (e) { tp.remove(); bot('⚠️ No pude contactar a Gemini (' + e.message + ').' + (/not found|404|no longer|deprecat/i.test(e.message) ? ' Abre Configuración y toca «Actualizar lista de modelos».' : ' Puedes seguir con las plantillas del menú +.')); }
+    return;
+  }
+  if (/alarma/.test(l)) { const a = parseAlarma(t); return bot(a ? crearAlarma(a.h, a.m, a.msg) : 'No entendí la hora. Prueba: «pon una alarma a las 7:30».'); }
+  if (/qu[eé] hora|hora es|qu[eé] d[ií]a|qu[eé] fecha|fecha de hoy/.test(l)) return bot('Son las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' del ' + new Date().toLocaleDateString('es-ES', { dateStyle: 'full' }) + '.');
   if (/valid|json/.test(l)) { $('#inp').value = /^[\[{]/.test(t) ? t : ''; validar(); }
   else if (/textura|pixel/.test(l)) $('#tex').showModal();
   else if (/modelo|geo/.test(l)) newGeo();
   else if (/add-?on|manifest|nuevo|crear/.test(l)) newAddon();
   else bot('Sin API Key trabajo con plantillas locales. Toca **+** para crear un add-on, validar JSON, dibujar una textura o generar un modelo. Para chatear con IA, agrega tu clave en Configuración.');
 }
-const ACT = { addon: newAddon, json: validar, tex: () => $('#tex').showModal(), geo: newGeo };
+const ACT = { addon: newAddon, json: validar, tex: () => $('#tex').showModal(), geo: newGeo, undo: undoLast };
 $('#menu').onclick = e => { const b = e.target.closest('[data-a]'); if (b) { $('#menu').hidden = true; ACT[b.dataset.a](); } };
 $('#plus').onclick = () => $('#menu').hidden = !$('#menu').hidden;
 $('#send').onclick = send;
@@ -227,4 +304,5 @@ $('#setSave').onclick = () => {
   k ? LS.af_k = k : LS.removeItem('af_k'); LS.af_m = $('#model').value || DEF; mm ? LS.af_mm = mm : LS.removeItem('af_mm');
   paint(); $('#set').close();
 };
+$('#ver').textContent = window.AF_VERSION || '';
 drawProj(); show(); paint();

@@ -7,15 +7,63 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.Process;
+import android.provider.AlarmClock;
 import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.BridgeActivity;
+
+import java.io.File;
 
 /** Pide, una sola vez y en orden, los permisos de almacenamiento y de acceso a uso/apps. */
 public class MainActivity extends BridgeActivity {
     private SharedPreferences prefs;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Disponible en JavaScript como window.AndroidBridge
+        getBridge().getWebView().addJavascriptInterface(new Puente(), "AndroidBridge");
+    }
+
+    /** Puente JS -> Android: alarmas reales y abrir archivos .mcaddon en Minecraft. */
+    public class Puente {
+        @JavascriptInterface
+        public String crearAlarma(int hora, int minuto, String mensaje) {
+            try {
+                Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
+                        .putExtra(AlarmClock.EXTRA_HOUR, hora)
+                        .putExtra(AlarmClock.EXTRA_MINUTES, minuto)
+                        .putExtra(AlarmClock.EXTRA_MESSAGE, mensaje)
+                        .putExtra(AlarmClock.EXTRA_SKIP_UI, true);
+                startActivity(i);
+                return "ok";
+            } catch (Exception e) {
+                return "error: " + e.getMessage();
+            }
+        }
+
+        @JavascriptInterface
+        public String abrirArchivo(String ruta) {
+            try {
+                File f = new File(ruta);
+                if (!f.exists()) return "el archivo no existe";
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                Intent ver = new Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/octet-stream")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(ver, "Abrir con Minecraft"));
+                return "ok";
+            } catch (Exception e) {
+                return "error: " + e.getMessage();
+            }
+        }
+    }
 
     @Override
     public void onResume() {
